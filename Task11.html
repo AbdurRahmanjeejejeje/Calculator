@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -13,7 +14,7 @@
     <div class="w-80 bg-white border border-gray-200 rounded-xl shadow-md p-4">
 
         <!-- Display -->
-        <input type="text" placeholder="0" disabled
+        <input type="text" placeholder="0" disabled id="Display"
             class="w-full h-16 text-right text-3xl px-3 border border-gray-200 rounded-lg mb-4 outline-none" />
 
         <!-- Buttons -->
@@ -39,94 +40,100 @@
             <button class="btn action" id="clear">C</button>
             <button class="btn op">/</button>
         </div>
+
+        <button id="showHis"
+            class="px-1 text-sm py-1 bg-white/70 backdrop-blur border border-gray-200 rounded-xl shadow hover:shadow-lg transition">
+            📜 View History
+        </button>
+
+        <div class="hidden" id="dataHis">
+            <h1>History so far</h1>
+            <div id="storingHis"></div>
+        </div>
     </div>
 
+    <!-- type="module" is required for `import` to work in a plain <script> tag -->
+    <script type="module">
 
-    <script>
-        let main = document.querySelector('.main-container');
-        let eachButton = main.querySelectorAll('button');
-        let inputBox = document.querySelector('input');
-        let operation = document.getElementById('operation');
-        let clear = document.getElementById('clear');
+        import { evaluate } from "https://cdn.jsdelivr.net/npm/mathjs@13/+esm";
 
+        // ---------- DOM references ----------
+        const main = document.querySelector('.main-container');
+        const eachButton = main.querySelectorAll('button');
+        const inputBox = document.getElementById('Display');
+        const operation = document.getElementById('operation');
+        const clear = document.getElementById('clear');
+        const storingHis = document.getElementById('storingHis');
+        const showHis = document.getElementById('showHis');
+        const dataHis = document.getElementById('dataHis');
+
+        // ---------- State ----------
+        let numbers = JSON.parse(localStorage.getItem('Calculations')) || [];
+        let finalResult = 0;
+
+        // ---------- Storage ----------
+        function saveToLocal() {
+            localStorage.setItem('Calculations', JSON.stringify(numbers));
+        }
+
+        // ---------- History rendering ----------
+        function dispaly() {
+            storingHis.innerHTML = ''; // clear before rebuilding, or entries duplicate
+            numbers.forEach(number => {
+                storingHis.innerHTML += `
+                    <div class="flex items-center justify-between gap-2 py-1">
+                        <p>${number}</p>
+                        <button class="delBtn px-3 py-1.5 bg-red-500
+                        text-white text-sm font-medium rounded-lg hover:bg-red-600
+                        active:bg-red-700 transition">Delete</button>
+                    </div>
+                `;
+            });
+        }
+
+        // ---------- Event listeners ----------
         eachButton.forEach(button => {
             button.addEventListener('click', (e) => {
-                inputBox.value += e.target.textContent
-            })
-        })
+                inputBox.value += e.target.textContent;
+            });
+        });
 
         operation.addEventListener('click', () => {
-            let finalResult = convert();
-            inputBox.value = finalResult;
-        })
-
-
-        function acting(operator) {
-            let arr = inputBox.value.split(operator);
-            console.log(arr)
-            let add = arr[0];
-            for (let x = 1; x < arr.length; x++) {
-                justResult = `${parseInt(arr[x])}  ${operator}  ${parseInt(add)}`;
+            numbers.push(inputBox.value);
+            saveToLocal();
+            try {
+                finalResult = evaluate(inputBox.value);
+                inputBox.value = finalResult;
             }
-            return justResult;
-        }
-
-
-
-
-        function convert() {
-            if (inputBox.value.includes('+')) {
-                return acting('+');
+            
+            catch (err) {
+                inputBox.value = 'Error';
             }
-
-            else if (inputBox.value.includes('-')) {
-
-                let arr = inputBox.value.split('-').map(Number);
-                let sub = arr[0];
-                for (let x = 1; x < arr.length; x++) {
-                    sub = sub - arr[x];
-                }
-
-                return sub;
-            }
-
-            else if (inputBox.value.includes('*')) {
-                let arr = inputBox.value.split('*');
-                let mult = arr[0]; //9
-                console.log(mult)
-                for (let x = 1; x < arr.length; x++) {
-                    mult = mult * arr[x];
-                }
-
-                return mult;
-            }
-
-
-            else if (inputBox.value.includes('/')) {
-                let arr = inputBox.value.split('/');
-                let div = arr[0];
-                for (let x = 1; x < arr.length; x++) {
-                    div = div / arr[x];
-                }
-
-                return div;
-            }
-
-        }
-
+            dispaly();
+        });
 
         clear.addEventListener('click', () => {
-            inputBox.value = ""
-        })
+            inputBox.value = '';
+        });
 
+        showHis.addEventListener('click', () => {
+            dataHis.classList.remove('hidden');
+        });
 
+        // delegated delete handler — one listener, catches clicks on any .delBtn
+        storingHis.addEventListener('click', (e) => {
+            if (e.target.classList.contains('delBtn')) {
+                let gettingFromLocal = JSON.parse(localStorage.getItem('Calculations'));
+                numbers = gettingFromLocal.filter(n => n !== e.target.parentElement.querySelector('p').textContent);
+                saveToLocal();
+                e.target.parentElement.remove();
+            }
+        });
 
-
-
-
+        window.addEventListener('load', () => {
+            dispaly();
+        });
     </script>
-
-
 
 </body>
 
